@@ -1,0 +1,242 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #F6F1EA;
+  --bg-surface: #FFFFFF;
+  --text-primary: #0A1A1F;
+  --text-muted: #445B63;
+  --accent-teal: #0B3C49;
+  --accent-mint: #3DDBB5;
+  --accent-coral: #FF7A6B;
+}
+
+.dark {
+  --bg-primary: #061920;
+  --bg-surface: #0B2933;
+  --text-primary: #F4F7F6;
+  --text-muted: #9CB8C0;
+  --accent-teal: #3DDBB5;
+  --accent-mint: #3DDBB5;
+  --accent-coral: #FF7A6B;
+}
+
+html {
+  scroll-behavior: auto;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: clip;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* View Transitions API circular dark mode reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Lightweight static CSS grain overlay (zero SVG filter rasterization on mobile) */
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0.025;
+  background-image: radial-gradient(rgba(11, 60, 73, 0.45) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
+}
+
+@media (max-width: 767px) {
+  .grain-overlay {
+    display: none;
+  }
+}
+
+/* Glassmorphism surfaces: zero expensive backdrop-blur on mobile, crisp blur on md+ */
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(11, 60, 73, 0.08);
+}
+
+.dark .glass-card {
+  background: rgba(11, 41, 51, 0.9);
+  border: 1px solid rgba(61, 219, 181, 0.14);
+}
+
+@media (min-width: 768px) {
+  .glass-card {
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .dark .glass-card {
+    background: rgba(11, 41, 51, 0.74);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(11, 60, 73, 0.25);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(61, 219, 181, 0.28);
+}
+
+/* Accessible focus outlines */
+*:focus-visible {
+  outline: 2px solid #3DDBB5;
+  outline-offset: 3px;
+}
+
+/* GPU-only morph/drift blobs (transform only, zero border-radius paint thrash) */
+@keyframes blobMorph {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(20px, -18px, 0) scale(1.06, 0.95);
+  }
+}
+
+.animate-blob-morph {
+  animation: blobMorph 14s ease-in-out infinite;
+}
+
+/* Continuous ECG travel stroke */
+@keyframes ecgTravel {
+  0% {
+    stroke-dashoffset: 1800;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-ecg-travel {
+  stroke-dasharray: 420 1380;
+  animation: ecgTravel 4.8s linear infinite;
+}
+
+/* Subtle text gradient shimmer */
+@keyframes textShimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.animate-text-shimmer {
+  background-size: 200% auto;
+  animation: textShimmer 5.5s linear infinite;
+}
+
+/* Skeleton shimmer using GPU transform */
+@keyframes skeletonSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  animation: skeletonSweep 1.5s infinite;
+}
+
+/* Button ripple */
+@keyframes btnRipple {
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.animate-btn-ripple {
+  animation: btnRipple 0.6s ease-out forwards;
+}
+
+/* Ambient aurora background shift */
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+  }
+}
+
+.animate-aurora {
+  animation: auroraDrift 16s ease-in-out infinite;
+}
+
+/* Marquee keyframes */
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Skip off-screen style & layout work until scrolled near viewport */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 520px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-marquee {
+    animation: none;
+  }
+}

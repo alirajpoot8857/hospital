@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(cuid())
+  name          String
+  email         String           @unique
+  passwordHash  String
+  role          String           @default("PATIENT") // PATIENT | ADMIN
+  phone         String?
+  gender        String?
+  age           Int?
+  bloodGroup    String?
+  address       String?
+  postalCode    String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  appointments  Appointment[]
+  policies      PatientPolicy[]
+  preAuths      PreAuthRequest[]
+  claims        Claim[]
+  invoices      Invoice[]
+  prescriptions Prescription[]
+}
+
+model Department {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  name           String
+  tagline        String
+  description    String
+  image          String
+  iconName       String
+  headDoctorName String
+  location       String
+  phoneExt       String
+  treatments     String        // JSON array of strings
+  faqs           String        // JSON array of { q, a }
+  createdAt      DateTime      @default(now())
+  doctors        Doctor[]
+  services       Service[]
+  appointments   Appointment[]
+}
+
+model Doctor {
+  id                String        @id @default(cuid())
+  name              String
+  title             String
+  specialty         String
+  departmentId      String
+  department        Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  gender            String
+  experienceYears   Int
+  availability      String        // JSON: { days: string[], slots: string[] }
+  bio               String
+  qualifications    String        // JSON array of strings
+  languages         String        // JSON array of strings
+  rating            Float         @default(4.9)
+  reviewCount       Int           @default(42)
+  consultationFee   Int           @default(275) // USD base
+  image             String
+  acceptedInsurance String        // JSON array of provider names
+  featured          Boolean       @default(false)
+  availableNow      Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  appointments      Appointment[]
+}
+
+model Service {
+  id                String     @id @default(cuid())
+  slug              String     @unique
+  name              String
+  category          String
+  departmentId      String
+  department        Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  shortDesc         String
+  description       String
+  priceMin          Int        // USD base
+  priceMax          Int        // USD base
+  durationMins      Int
+  insuranceEligible Boolean    @default(true)
+  steps             String     // JSON array of { title, desc }
+  faqs              String     // JSON array of { q, a }
+  image             String
+  iconName          String
+  createdAt         DateTime   @default(now())
+}
+
+model InsuranceProvider {
+  id                String           @id @default(cuid())
+  slug              String           @unique
+  name              String
+  region            String           @default("US") // US | UK
+  type              String           // Private Health | Government Programs | Corporate
+  logo              String
+  description       String
+  coverageRate      Int              @default(80)
+  cashlessAvailable Boolean          @default(true)
+  hotline           String
+  website           String
+  plans             String           // JSON array of plan names
+  active            Boolean          @default(true)
+  createdAt         DateTime         @default(now())
+  appointments      Appointment[]
+  policies          PatientPolicy[]
+  preAuths          PreAuthRequest[]
+  claims            Claim[]
+}
+
+model Appointment {
+  id                  String             @id @default(cuid())
+  referenceCode       String             @unique
+  userId              String?
+  user                User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  doctorId            String
+  doctor              Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  departmentId        String
+  department          Department         @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  branchName          String?
+  patientName         String
+  patientPhone        String
+  patientEmail        String
+  patientAge          Int
+  patientGender       String
+  idType              String?
+  idNumber            String?
+  postalCode          String?
+  reason              String
+  date                String             // YYYY-MM-DD
+  timeSlot            String             // e.g. "10:00 AM"
+  status              String             @default("CONFIRMED") // CONFIRMED | PENDING | CANCELLED | COMPLETED
+  paymentType         String             @default("SELF_PAY") // SELF_PAY | INSURANCE
+  insuranceProviderId String?
+  insuranceProvider   InsuranceProvider? @relation(fields: [insuranceProviderId], references: [id], onDelete: SetNull)
+  policyNumber        String?
+  memberId            String?
+  insuranceCardImage  String?
+  insuranceCardBack   String?
+  preAuthStatus       String             @default("NONE") // NONE | PENDING | APPROVED | REJECTED
+  consultationFee     Int                @default(275)
+  privacyConsent      Boolean            @default(true)
+  notes               String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  preAuthRequest      PreAuthRequest?
+  invoices            Invoice[]
+}
+
+model PatientPolicy {
+  id            String            @id @default(cuid())
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerId    String
+  provider      InsuranceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  policyNumber  String
+  memberId      String
+  holderName    String
+  planName      String
+  validUntil    String
+  coverageLimit Int               @default(100000)
+  status        String            @default("ACTIVE")
+  cardImage     String?
+  createdAt     DateTime          @default(now())
+}
+
+model PreAuthRequest {
+  id             String            @id @default(cuid())
+  appointmentId  String            @unique
+  appointment    Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  providerId     String
+  provider       InsuranceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  policyNumber   String
+  memberId       String
+  estimatedCost  Int
+  approvedAmount Int?
+  status         String            @default("PENDING") // PENDING | APPROVED | REJECTED
+  adminNote      String?
+  reviewedAt     DateTime?
+  createdAt      DateTime          @default(now())
+}
+
+model Claim {
+  id             String            @id @default(cuid())
+  claimNumber    String            @unique
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerId     String
+  provider       InsuranceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  policyNumber   String
+  treatmentTitle String
+  serviceDate    String
+  amountClaimed  Int
+  approvedAmount Int?
+  invoiceFile    String?
+  description    String
+  status         String            @default("SUBMITTED") // SUBMITTED | UNDER_REVIEW | APPROVED | PAID | REJECTED
+  adminNote      String?
+  timeline       String            // JSON array of { step, date, note, completed }
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model Invoice {
+  id               String       @id @default(cuid())
+  invoiceNumber    String       @unique
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointmentId    String?
+  appointment      Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  title            String
+  amount           Int
+  insuranceCovered Int          @default(0)
+  patientPayable   Int
+  status           String       @default("PENDING") // PENDING | PAID | INSURANCE_CLAIMED
+  paymentMethod    String?
+  paidAt           DateTime?
+  items            String       // JSON array of { label, qty, price }
+  createdAt        DateTime     @default(now())
+}
+
+model BlogPost {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  excerpt      String
+  content      String
+  category     String
+  authorName   String
+  authorRole   String
+  image        String
+  readTimeMins Int      @default(5)
+  publishedAt  DateTime @default(now())
+  tags         String   // JSON array of strings
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  type      String   @default("CONTACT") // CONTACT | AMBULANCE | TELEMEDICINE | NEWSLETTER
+  status    String   @default("NEW")     // NEW | READ | RESOLVED
+  metadata  String?  // JSON extra fields
+  createdAt DateTime @default(now())
+}
+
+model Prescription {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorName     String
+  departmentName String
+  date           String
+  diagnosis      String
+  medications    String   // JSON array of { name, dosage, duration }
+  reportSummary  String
+  notes          String?
+  createdAt      DateTime @default(now())
+}
